@@ -1,0 +1,5 @@
+module EmberKit {
+    header "EmberKit.h"
+    requires cplusplus
+    export *
+}

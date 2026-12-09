@@ -156,6 +156,7 @@ private:
 	void AddToAccum(const tvec4<bucketT, glm::defaultp>& bucket, intmax_t i, intmax_t ii, intmax_t j, intmax_t jj);
 	template <typename accumT> void GammaCorrection(tvec4<bucketT, glm::defaultp>& bucket, Color<bucketT>& background, bucketT g, bucketT linRange, bucketT vibrancy, bool scale, accumT* correctedChannels);
 	void CurveAdjust(bucketT& a, const glm::length_t& index);
+	void ApplyCurvesToInk(v4F* pixels, size_t count);
 	void VectorizedLogScale(size_t row, size_t rowEnd);
 
 protected:

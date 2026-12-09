@@ -1,8 +1,5 @@
 #include "EmberCommonPch.h"
 #include "EmberGenome.h"
-#include <xmmintrin.h>
-#include <immintrin.h>
-#include <pmmintrin.h>
 
 /// <summary>
 /// Set various default test values on the passed in ember.
@@ -863,15 +860,14 @@ int _tmain(int argc, _TCHAR* argv[])
 #else
 	putenv(const_cast<char*>("GPU_MAX_ALLOC_PERCENT=100"));
 #endif
-	_MM_SET_FLUSH_ZERO_MODE(_MM_FLUSH_ZERO_ON);
-	_MM_SET_DENORMALS_ZERO_MODE(_MM_DENORMALS_ZERO_ON);
+	DisableDenormals();
 
 	if (!opt.Populate(argc, argv, eOptionUse::OPT_USE_GENOME))
 	{
 		auto palf = PaletteList<float>::Instance();
 #ifdef DO_DOUBLE
 
-		if (!opt.Sp())
+		if (opt.UseDoublePrecision())
 			b = EmberGenome<double>(argc, argv, opt);
 		else
 #endif

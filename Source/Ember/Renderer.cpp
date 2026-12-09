@@ -24,6 +24,7 @@ static void parallel_for(size_t start, size_t end, size_t parlevel, std::functio
 	EmberNs::Join(threads);
 }
 
+
 /// <summary>
 /// Constructor that allocates various pieces of memory.
 /// </summary>
@@ -1164,10 +1165,12 @@ eRenderStatus Renderer<T, bucketT>::AccumulatorToFinalImage(vector<v4F>& pixels,
 	auto p = pixels.data();
 	p += finalOffset;
 	PrepFinalAccumVals(background, g, linRange, vibrancy);//After this, background has been scaled from 0-1 to 0-255.
+	const bool useInk = m_Ember.m_Ink.m_Enabled;
+	std::vector<v4F> inkSource(useInk ? FinalRasW() * FinalRasH() : 0);
 
 	//If early clip, go through the entire accumulator and perform gamma correction first.
 	//The original does it this way as well and it's roughly 11 times faster to do it this way than inline below with each pixel.
-	if (EarlyClip())
+	if (EarlyClip() && !useInk)
 	{
 		parallel_for(static_cast<size_t>(0), m_SuperRasH, m_ThreadsToUse, [&](size_t j)
 		{
@@ -1222,10 +1225,22 @@ eRenderStatus Renderer<T, bucketT>::AccumulatorToFinalImage(vector<v4F>& pixels,
 				}
 			}
 
+			if (useInk)
+			{
+				inkSource[pixelsRowStart + i] = v4F(newBucket.r, newBucket.g, newBucket.b, newBucket.a);
+				continue;
+			}
+
 			auto pf = reinterpret_cast<float*>(pv4T);
 			GammaCorrection(*(reinterpret_cast<tvec4<bucketT, glm::defaultp>*>(&newBucket)), background, g, linRange, vibrancy, true, pf);
 		}
 	});
+
+	if (useInk)
+	{
+		ApplyInkStyle(m_Ember.m_Ink, inkSource, p, FinalRasW(), FinalRasH(), static_cast<float>(Brightness()));
+		ApplyCurvesToInk(p, FinalRasW() * FinalRasH());
+	}
 
 	//Insert the palette into the image for debugging purposes. Not implemented on the GPU.
 	if (m_InsertPalette)
@@ -1775,6 +1790,21 @@ void Renderer<T, bucketT>::ComputeCurves()
 /// </summary>
 /// <param name="aScaled">The value of the channel to apply curve adjustment to.</param>
 /// <param name="index">The index of the channel to apply curve adjustment to</param>
+template <typename T, typename bucketT>
+void Renderer<T, bucketT>::ApplyCurvesToInk(v4F* pixels, size_t count)
+{
+	if (!m_CurvesSet)
+		return;
+
+	for (size_t i = 0; i < count; i++)
+		for (glm::length_t c = 0; c < 3; c++)
+		{
+			auto value = static_cast<bucketT>(pixels[i][c]);
+			CurveAdjust(value, c + 1);
+			pixels[i][c] = static_cast<float>(value);
+		}
+}
+
 template <typename T, typename bucketT>
 void Renderer<T, bucketT>::CurveAdjust(bucketT& a, const glm::length_t& index)
 {

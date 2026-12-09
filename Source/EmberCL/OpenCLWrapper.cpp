@@ -262,18 +262,20 @@ bool OpenCLWrapper::WriteBuffer(const string& name, void* data, size_t size)
 /// <returns>True if success, else false.</returns>
 bool OpenCLWrapper::WriteBuffer(size_t bufferIndex, void* data, size_t size)
 {
-	if (m_Init && (bufferIndex < m_Buffers.size()) && (GetBufferSize(bufferIndex) == size))
-	{
-		cl::Event e;
-		const auto err = m_Queue.enqueueWriteBuffer(m_Buffers[bufferIndex].m_Buffer, CL_TRUE, 0, size, data, nullptr, &e);
-		e.wait();
-		m_Queue.finish();
+	if (!m_Init || bufferIndex >= m_Buffers.size() || GetBufferSize(bufferIndex) != size)
+		return false;
 
-		if (m_Info->CheckCL(err, "cl::CommandQueue::enqueueWriteBuffer()"))
-			return true;
+	for (size_t offset = 0; offset < size; offset += TransferChunkSize)
+	{
+		const auto chunk = std::min(TransferChunkSize, size - offset);
+		const auto err = m_Queue.enqueueWriteBuffer(m_Buffers[bufferIndex].m_Buffer, CL_TRUE, offset, chunk, static_cast<char*>(data) + offset);
+
+		if (!m_Info->CheckCL(err, "cl::CommandQueue::enqueueWriteBuffer()"))
+			return false;
 	}
 
-	return false;
+	m_Queue.finish();
+	return true;
 }
 
 /// <summary>
@@ -298,18 +300,20 @@ bool OpenCLWrapper::ReadBuffer(const string& name, void* data, size_t size)
 /// <returns>True if success, else false.</returns>
 bool OpenCLWrapper::ReadBuffer(size_t bufferIndex, void* data, size_t size)
 {
-	if (m_Init && (bufferIndex < m_Buffers.size()) && (GetBufferSize(bufferIndex) == size))
-	{
-		cl::Event e;
-		const auto err = m_Queue.enqueueReadBuffer(m_Buffers[bufferIndex].m_Buffer, CL_TRUE, 0, size, data, nullptr, &e);
-		e.wait();
-		m_Queue.finish();
+	if (!m_Init || bufferIndex >= m_Buffers.size() || GetBufferSize(bufferIndex) != size)
+		return false;
 
-		if (m_Info->CheckCL(err, "cl::CommandQueue::enqueueReadBuffer()"))
-			return true;
+	for (size_t offset = 0; offset < size; offset += TransferChunkSize)
+	{
+		const auto chunk = std::min(TransferChunkSize, size - offset);
+		const auto err = m_Queue.enqueueReadBuffer(m_Buffers[bufferIndex].m_Buffer, CL_TRUE, offset, chunk, static_cast<char*>(data) + offset);
+
+		if (!m_Info->CheckCL(err, "cl::CommandQueue::enqueueReadBuffer()"))
+			return false;
 	}
 
-	return false;
+	m_Queue.finish();
+	return true;
 }
 
 /// <summary>
@@ -1022,6 +1026,10 @@ size_t OpenCLWrapper::WarpSize()
 				m_WarpSize = static_cast<size_t>(width);
 				return m_WarpSize;
 			}
+
+#ifdef __APPLE__
+			m_WarpSize = PreferredWorkGroupSizeMultiple();
+#endif
 		}
 		catch (const std::exception& e)
 		{
@@ -1030,6 +1038,23 @@ size_t OpenCLWrapper::WarpSize()
 	}
 
 	return m_WarpSize;
+}
+
+size_t OpenCLWrapper::PreferredWorkGroupSizeMultiple()
+{
+	if (!m_Init)
+		return 0;
+
+	const string entryPoint = "PreferredWorkGroupSizeMultipleProbe";
+	const string program = "__kernel void " + entryPoint + "(__global int* output) { output[get_global_id(0)] = 0; }\n";
+	Spk spk;
+
+	if (!CreateSPK(entryPoint, program, entryPoint, spk, false))
+		return 0;
+
+	cl_int err = CL_SUCCESS;
+	const auto multiple = spk.m_Kernel.getWorkGroupInfo<CL_KERNEL_PREFERRED_WORK_GROUP_SIZE_MULTIPLE>(m_Device, &err);
+	return m_Info->CheckCL(err, "cl::Kernel::getWorkGroupInfo()") ? multiple : 0;
 }
 
 /// <summary>

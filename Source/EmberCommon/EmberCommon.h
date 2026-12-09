@@ -1,5 +1,10 @@
 #pragma once
 
+#if defined(__x86_64__) || defined(_M_X64) || defined(__i386__) || defined(_M_IX86)
+	#include <xmmintrin.h>
+	#include <pmmintrin.h>
+#endif
+
 /// <summary>
 /// Global utility classes and functions that are common to all programs that use
 /// Ember and its derivatives.
@@ -8,6 +13,20 @@
 namespace EmberCommon
 {
 enum class eXaosPasteStyle : int { NONE, ZERO_TO_ONE, ZERO_TO_VALS, ONE_TO_VALS, VALS_TO_ONE };
+
+static void DisableDenormals() noexcept
+{
+#if defined(__aarch64__)
+	constexpr uint64_t flushToZeroBit = uint64_t(1) << 24;
+	uint64_t fpcr = 0;
+	__asm__ __volatile__("mrs %0, fpcr" : "=r"(fpcr));
+	fpcr |= flushToZeroBit;
+	__asm__ __volatile__("msr fpcr, %0" : : "r"(fpcr));
+#elif defined(__x86_64__) || defined(_M_X64) || defined(__i386__) || defined(_M_IX86)
+	_MM_SET_FLUSH_ZERO_MODE(_MM_FLUSH_ZERO_ON);
+	_MM_SET_DENORMALS_ZERO_MODE(_MM_DENORMALS_ZERO_ON);
+#endif
+}
 
 /// <summary>
 /// Derivation of the RenderCallback class to do custom printing action
@@ -465,6 +484,12 @@ static T NextLowestEvenDiv(T numerator, T denominator) noexcept
 	}
 
 	return result;
+}
+
+static bool SupportsDoublePrecision(const vector<pair<size_t, size_t>>& devices)
+{
+	auto info = OpenCLInfo::Instance();
+	return all_of(devices.begin(), devices.end(), [&](const pair<size_t, size_t>& device) { return info->SupportsDoublePrecision(device.first, device.second); });
 }
 
 /// <summary>

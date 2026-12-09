@@ -276,6 +276,11 @@ bool OpenCLInfo::Ok() const
 	return m_Init;
 }
 
+bool OpenCLInfo::SupportsDoublePrecision(size_t platform, size_t device) const
+{
+	return GetInfo<cl_device_fp_config>(platform, device, CL_DEVICE_DOUBLE_FP_CONFIG) != 0;
+}
+
 /// <summary>
 /// Get all information about all platforms and devices.
 /// </summary>

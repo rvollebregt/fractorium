@@ -39,6 +39,9 @@
 #endif
 
 #ifdef  OCL_USE_1_2_V
+	#ifdef err_local
+		#undef err_local
+	#endif
 	#include <CL/cl.hpp>
 #else
 	#include <CL/opencl.hpp>

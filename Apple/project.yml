@@ -1,0 +1,265 @@
+name: Fractorium
+options:
+  bundleIdPrefix: org.fractorium
+  deploymentTarget:
+    macOS: "26.0"
+  createIntermediateGroups: true
+  developmentLanguage: en
+
+packages:
+  MCP:
+    url: https://github.com/modelcontextprotocol/swift-sdk
+    from: 0.9.0
+
+settings:
+  base:
+    ARCHS: arm64
+    SWIFT_VERSION: "6.0"
+    CLANG_CXX_LANGUAGE_STANDARD: gnu++20
+    CLANG_CXX_LIBRARY: libc++
+    MACOSX_DEPLOYMENT_TARGET: "26.0"
+    CODE_SIGN_IDENTITY: "-"
+    CODE_SIGN_STYLE: Manual
+    DEVELOPMENT_TEAM: ""
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+
+targets:
+  EmberKit:
+    type: library.static
+    platform: macOS
+    sources:
+      - path: EmberKit
+      - path: ../Source/Ember
+        excludes:
+          - DllMain.cpp
+      - path: ../Source/EmberCL
+        excludes:
+          - DllMain.cpp
+    settings:
+      base:
+        PRODUCT_NAME: EmberKit
+        HEADER_SEARCH_PATHS:
+          - $(SRCROOT)/EmberKit/include
+          - $(SRCROOT)/../Source/Ember
+          - $(SRCROOT)/../Source/EmberCL
+          - $(SRCROOT)/../Builds/include/CLs/CL1.2
+          - $(SDKROOT)/usr/include/libxml2
+          - /opt/homebrew/include
+        GCC_WARN_INHIBIT_ALL_WARNINGS: YES
+        GCC_OPTIMIZATION_LEVEL: "2"
+        GCC_SYMBOLS_PRIVATE_EXTERN: NO
+        SKIP_INSTALL: YES
+
+  FractoriumCore:
+    type: framework
+    platform: macOS
+    sources:
+      - path: FractoriumCore
+    dependencies:
+      - target: EmberKit
+        link: true
+      - sdk: OpenCL.framework
+      - sdk: OpenGL.framework
+      - sdk: libxml2.tbd
+      - sdk: libz.tbd
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.fractorium.FractoriumCore
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_OBJC_INTEROP_MODE: objcxx
+        SWIFT_INCLUDE_PATHS: $(SRCROOT)/EmberKit/include
+        HEADER_SEARCH_PATHS: $(SRCROOT)/EmberKit/include
+        SWIFT_STRICT_CONCURRENCY: complete
+        DEFINES_MODULE: YES
+
+  FractoriumMac:
+    type: application
+    platform: macOS
+    sources:
+      - path: FractoriumMac
+      - path: ../Data
+        includes:
+          - flam3-palettes.xml
+          - "*.gradient"
+          - "*.ugr"
+        buildPhase: resources
+      - path: ../Source/Fractorium/Icons/Fractorium.icns
+        buildPhase: resources
+      - path: ../Data/examples
+        type: folder
+        buildPhase: resources
+    dependencies:
+      - target: FractoriumCore
+      - target: FractoriumMCPKit
+        link: true
+      - package: MCP
+      - target: FractoriumMCP
+        copy:
+          destination: executables
+    info:
+      path: FractoriumMac/Info.plist
+      properties:
+        CFBundleDisplayName: Fractorium
+        CFBundleIconFile: Fractorium
+        LSApplicationCategoryType: public.app-category.graphics-design
+        NSHumanReadableCopyright: GNU General Public License v3
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: Fractal Flame
+            CFBundleTypeRole: Editor
+            LSHandlerRank: Owner
+            LSItemContentTypes: [org.fractorium.flame]
+        UTExportedTypeDeclarations:
+          - UTTypeIdentifier: org.fractorium.flame
+            UTTypeDescription: Fractal Flame
+            UTTypeConformsTo: [public.xml, public.data]
+            UTTypeTagSpecification:
+              public.filename-extension: [flame]
+    settings:
+      base:
+        PRODUCT_NAME: Fractorium
+        PRODUCT_BUNDLE_IDENTIFIER: org.fractorium.Fractorium
+        MARKETING_VERSION: "26.26.10.1"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_OBJC_INTEROP_MODE: objcxx
+        SWIFT_INCLUDE_PATHS: $(SRCROOT)/EmberKit/include
+        HEADER_SEARCH_PATHS: $(SRCROOT)/EmberKit/include
+        SWIFT_STRICT_CONCURRENCY: complete
+
+  FractoriumMCPKit:
+    type: library.static
+    platform: macOS
+    sources:
+      - path: FractoriumMCPKit
+    dependencies:
+      - target: FractoriumCore
+      - package: MCP
+    settings:
+      base:
+        PRODUCT_NAME: FractoriumMCPKit
+        SWIFT_INSTALL_OBJC_HEADER: NO
+        SWIFT_OBJC_INTERFACE_HEADER_NAME: ""
+        SWIFT_OBJC_INTEROP_MODE: objcxx
+        SWIFT_INCLUDE_PATHS: $(SRCROOT)/EmberKit/include
+        HEADER_SEARCH_PATHS: $(SRCROOT)/EmberKit/include
+        SWIFT_STRICT_CONCURRENCY: complete
+        SKIP_INSTALL: YES
+
+  FractoriumMCP:
+    type: tool
+    platform: macOS
+    sources:
+      - path: FractoriumMCP
+    dependencies:
+      - target: FractoriumMCPKit
+        link: true
+      - target: FractoriumCore
+      - package: MCP
+    settings:
+      base:
+        PRODUCT_NAME: fractorium-mcp
+        PRODUCT_BUNDLE_IDENTIFIER: org.fractorium.mcp
+        LD_RUNPATH_SEARCH_PATHS: "@executable_path/../Frameworks @executable_path"
+        SWIFT_OBJC_INTEROP_MODE: objcxx
+        SWIFT_INCLUDE_PATHS: $(SRCROOT)/EmberKit/include
+        HEADER_SEARCH_PATHS: $(SRCROOT)/EmberKit/include
+        SKIP_INSTALL: YES
+
+  FractoriumMCPTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: Tests/FractoriumMCPTests
+    dependencies:
+      - target: FractoriumMCPKit
+        link: true
+      - target: FractoriumCore
+      - target: FractoriumMCP
+        link: false
+      - package: MCP
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.fractorium.FractoriumMCPTests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: ""
+        BUNDLE_LOADER: ""
+        SWIFT_OBJC_INTEROP_MODE: objcxx
+        SWIFT_INCLUDE_PATHS: $(SRCROOT)/EmberKit/include
+        HEADER_SEARCH_PATHS: $(SRCROOT)/EmberKit/include
+
+  FractoriumCoreTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: Tests/FractoriumCoreTests
+    dependencies:
+      - target: FractoriumCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.fractorium.FractoriumCoreTests
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_OBJC_INTEROP_MODE: objcxx
+        SWIFT_INCLUDE_PATHS: $(SRCROOT)/EmberKit/include
+        HEADER_SEARCH_PATHS: $(SRCROOT)/EmberKit/include
+
+  FractoriumMacTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: Tests/FractoriumMacTests
+    dependencies:
+      - target: FractoriumMac
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.fractorium.FractoriumMacTests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/Fractorium.app/Contents/MacOS/Fractorium
+        BUNDLE_LOADER: $(TEST_HOST)
+        SWIFT_OBJC_INTEROP_MODE: objcxx
+        SWIFT_INCLUDE_PATHS: $(SRCROOT)/EmberKit/include
+        HEADER_SEARCH_PATHS: $(SRCROOT)/EmberKit/include
+
+  FractoriumUITests:
+    type: bundle.ui-testing
+    platform: macOS
+    sources:
+      - path: Tests/FractoriumUITests
+    dependencies:
+      - target: FractoriumMac
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.fractorium.FractoriumUITests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: FractoriumMac
+        SWIFT_VERSION: "5.0"
+
+schemes:
+  FractoriumUI:
+    build:
+      targets:
+        FractoriumMac: all
+        FractoriumUITests: [test]
+    test:
+      targets:
+        - FractoriumUITests
+  Fractorium:
+    build:
+      targets:
+        FractoriumMac: all
+        FractoriumCoreTests: [test]
+        FractoriumMacTests: [test]
+        FractoriumMCPTests: [test]
+    run:
+      config: Debug
+    test:
+      targets:
+        - FractoriumCoreTests
+        - FractoriumMacTests
+        - FractoriumMCPTests
+  FractoriumCore:
+    build:
+      targets:
+        FractoriumCore: all
+        FractoriumCoreTests: [test]
+    test:
+      targets:
+        - FractoriumCoreTests

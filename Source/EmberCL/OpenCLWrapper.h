@@ -112,6 +112,7 @@ public:
 	bool WriteBuffer(size_t bufferIndex, void* data, size_t size);
 	bool ReadBuffer(const string& name, void* data, size_t size);
 	bool ReadBuffer(size_t bufferIndex, void* data, size_t size);
+	static constexpr size_t TransferChunkSize = size_t(1) << 30;
 	int FindBufferIndex(const string& name);
 	size_t GetBufferSize(const string& name);
 	size_t GetBufferSize(size_t bufferIndex);
@@ -194,6 +195,7 @@ public:
 
 private:
 	bool CreateSPK(const string& name, const string& program, const string& entryPoint, Spk& spk, bool doublePrecision);
+	size_t PreferredWorkGroupSizeMultiple();
 
 	bool m_Init = false;
 	bool m_Shared = false;

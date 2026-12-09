@@ -654,6 +654,18 @@ public:
 		return m_Devices;
 	}
 
+	bool UseDoublePrecision()
+	{
+		if (Sp())
+			return false;
+
+		if (!EmberCL() || SupportsDoublePrecision(EmberCommon::Devices(m_Devices)))
+			return true;
+
+		cout << "The selected OpenCL device does not support double precision, using single precision instead.\n";
+		return false;
+	}
+
 	/// <summary>
 	/// Return a vector of all available options for the specified program.
 	/// </summary>

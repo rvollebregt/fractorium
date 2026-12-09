@@ -153,7 +153,11 @@ void FractoriumSettings::OpenCL(bool b)							 { setValue(OPENCL, b);           
 bool FractoriumSettings::SharedTexture()						 { return value(SHAREDTEXTURE).toBool();                                   }
 void FractoriumSettings::SharedTexture(bool b)					 { setValue(SHAREDTEXTURE, b);                                             }
 
+#ifdef __APPLE__
+bool FractoriumSettings::Double() { return false; }
+#else
 bool FractoriumSettings::Double()								 { return value(DOUBLEPRECISION).toBool();                                 }
+#endif
 void FractoriumSettings::Double(bool b)							 { setValue(DOUBLEPRECISION, b);		                                   }
 
 bool FractoriumSettings::ShowAllXforms()						 { return value(SHOWALLXFORMS).toBool();                                   }
@@ -297,7 +301,11 @@ void FractoriumSettings::FinalTransparency(bool b)					  { setValue(FINALTRANSPA
 bool FractoriumSettings::FinalOpenCL()								  { return value(FINALOPENCL).toBool();              }
 void FractoriumSettings::FinalOpenCL(bool b)						  { setValue(FINALOPENCL, b);                        }
 
+#ifdef __APPLE__
+bool FractoriumSettings::FinalDouble() { return false; }
+#else
 bool FractoriumSettings::FinalDouble()								  { return value(FINALDOUBLEPRECISION).toBool();     }
+#endif
 void FractoriumSettings::FinalDouble(bool b)						  { setValue(FINALDOUBLEPRECISION, b);			     }
 
 bool FractoriumSettings::FinalSaveXml()								  { return value(FINALSAVEXML).toBool();		     }
