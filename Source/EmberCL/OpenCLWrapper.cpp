@@ -1166,4 +1166,42 @@ bool OpenCLWrapper::CreateSPK(const string& name, const string& program, const s
 
 	return false;
 }
+bool OpenCLWrapper::AddBuffer(const string& name, size_t size)
+{
+	return AddBuffer(name, size, CL_MEM_READ_WRITE);
+}
+
+bool OpenCLWrapper::AddAndWriteBuffer(const string& name, void* data, size_t size)
+{
+	return AddAndWriteBuffer(name, data, size, CL_MEM_READ_WRITE);
+}
+
+bool OpenCLWrapper::AddAndWriteRgbaImage(const string& name, eGpuImageAccess access, size_t width, size_t height, void* data, bool shared, GLuint texName)
+{
+	cl::ImageFormat format;
+	format.image_channel_order = CL_RGBA;
+	format.image_channel_data_type = CL_FLOAT;
+	cl_mem_flags flags = access == eGpuImageAccess::READ_ONLY ? CL_MEM_READ_ONLY : CL_MEM_WRITE_ONLY;
+
+	if (data)
+		flags |= CL_MEM_COPY_HOST_PTR;
+
+	return AddAndWriteImage(name, flags, format, width, height, 0, data, shared, texName);
+}
+
+bool OpenCLWrapper::SetArgBytes(size_t kernelIndex, uint argIndex, const void* data, size_t size)
+{
+	if (m_Init && kernelIndex < m_Programs.size())
+	{
+		const cl_int err = m_Programs[kernelIndex].m_Kernel.setArg(argIndex, size, const_cast<void*>(data));
+		return m_Info->CheckCL(err, "cl::Kernel::setArg()");
+	}
+
+	return false;
+}
+
+eGpuBackend OpenCLWrapper::Backend() const
+{
+	return eGpuBackend::OPENCL;
+}
 }

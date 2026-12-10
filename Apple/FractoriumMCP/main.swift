@@ -14,6 +14,7 @@ if let override = ProcessInfo.processInfo.environment["FRACTORIUM_RESOURCES"] {
 
 do {
     try ServerSetup.startEngine(resourceDirectories: resourceDirectories)
+    ServerSetup.selectGpuBackend()
     let kind: FlameRenderer.Kind = ProcessInfo.processInfo.environment["FRACTORIUM_DEVICE"] == "cpu" || !FractoriumEngine.gpuAvailable ? .cpu : .gpu
     let dispatcher = ToolDispatcher(session: FlameSession(rendererKind: kind))
     let server = await ServerSetup.makeServer(dispatcher: dispatcher, liveSocket: LiveSocket.path())

@@ -35,13 +35,16 @@ targets:
       - path: ../Source/EmberCL
         excludes:
           - DllMain.cpp
+      - path: ../Source/EmberMetal
     settings:
       base:
         PRODUCT_NAME: EmberKit
+        CLANG_ENABLE_OBJC_ARC: YES
         HEADER_SEARCH_PATHS:
           - $(SRCROOT)/EmberKit/include
           - $(SRCROOT)/../Source/Ember
           - $(SRCROOT)/../Source/EmberCL
+          - $(SRCROOT)/../Source/EmberMetal
           - $(SRCROOT)/../Builds/include/CLs/CL1.2
           - $(SDKROOT)/usr/include/libxml2
           - /opt/homebrew/include
@@ -59,6 +62,7 @@ targets:
       - target: EmberKit
         link: true
       - sdk: OpenCL.framework
+      - sdk: Metal.framework
       - sdk: OpenGL.framework
       - sdk: libxml2.tbd
       - sdk: libz.tbd

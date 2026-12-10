@@ -3,6 +3,19 @@
 
 namespace EmberCLns
 {
+namespace
+{
+unique_ptr<GpuWrapper> CreateWrapper(eGpuBackend backend)
+{
+	auto wrapper = GpuBackends::Create(backend);
+
+	if (!wrapper)
+		throw std::runtime_error("The requested GPU backend is not available");
+
+	return wrapper;
+}
+}
+
 /// <summary>
 /// Constructor that assigns members.
 /// The object is not fully initialized at this point, the caller
@@ -12,7 +25,9 @@ namespace EmberCLns
 /// <param name="device">The index device of the device to use</param>
 /// <param name="shared">True if shared with OpenGL, else false.</param>
 /// <returns>True if success, else false.</returns>
-RendererClDevice::RendererClDevice(size_t platform, size_t device, bool shared)
+RendererClDevice::RendererClDevice(size_t platform, size_t device, bool shared, eGpuBackend backend)
+	: m_WrapperStorage(CreateWrapper(backend)),
+	  m_Wrapper(*m_WrapperStorage)
 {
 	m_Init = false;
 	m_Shared = shared;
@@ -40,7 +55,7 @@ bool RendererClDevice::Init()
 
 	if (b && m_Wrapper.Ok() && !m_Init)
 	{
-		m_NVidia = Find(ToLower(m_Info->PlatformName(m_PlatformIndex)), "nvidia") && m_Wrapper.LocalMemSize() > (32 * 1024);
+		m_NVidia = m_Wrapper.Backend() == eGpuBackend::OPENCL && Find(ToLower(m_Info->PlatformName(m_PlatformIndex)), "nvidia") && m_Wrapper.LocalMemSize() > (32 * 1024);
 		m_WarpSize = m_Wrapper.WarpSize();
 
 		if (m_WarpSize == 0)
@@ -55,6 +70,7 @@ bool RendererClDevice::Init()
 /// <summary>
 /// OpenCL property accessors, getters only.
 /// </summary>
+eGpuBackend RendererClDevice::Backend() const noexcept { return m_Wrapper.Backend(); }
 bool RendererClDevice::Ok() const noexcept { return m_Init; }
 bool RendererClDevice::Shared() const noexcept { return m_Shared; }
 bool RendererClDevice::Nvidia() const noexcept { return m_NVidia; }

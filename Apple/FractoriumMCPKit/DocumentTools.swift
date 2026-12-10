@@ -8,7 +8,7 @@ enum GetStatusTool: FlameTool {
         inputSchema: Schema.object([:]), annotations: .init(readOnlyHint: true))
 
     static func run(_ arguments: Arguments, session: any FlameStore) async throws -> CallTool.Result {
-        var lines = ["Mode: \(session.modeDescription)", "Renderer: \(session.rendererKind == .gpu ? "GPU, single precision" : "CPU, double precision")"]
+        var lines = ["Mode: \(session.modeDescription)", "Renderer: \(session.rendererKind == .gpu ? "GPU (\(FractoriumEngine.gpuBackend.displayName)), single precision" : "CPU, double precision")"]
         for id in await session.documentIDs() {
             let document = try await session.document(id)
             lines.append("\(id): \(document.library.items.count) flames, \(document.url?.path ?? "unsaved")")

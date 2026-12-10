@@ -7,6 +7,7 @@ enum EngineSetup {
             throw FractoriumError.engineStartFailed("The palette file is missing from the app bundle.")
         }
         try FractoriumEngine.start(paletteFile: palettes)
+        FractoriumEngine.gpuBackend = AppSettings.gpuBackend
         for url in bundledPaletteFiles() {
             try? PaletteLibrary.load(file: url)
         }

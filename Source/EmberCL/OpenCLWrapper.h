@@ -2,6 +2,7 @@
 
 #include "EmberCLPch.h"
 #include "OpenCLInfo.h"
+#include "GpuWrapper.h"
 
 /// <summary>
 /// OpenCLWrapper, Spk, NamedBuffer, NamedImage2D, NamedImage2DGL classes.
@@ -94,45 +95,48 @@ public:
 /// This class derives from EmberReport, so the caller is able
 /// to retrieve a text dump of error information if any errors occur.
 /// </summary>
-class EMBERCL_API OpenCLWrapper : public EmberReport
+class EMBERCL_API OpenCLWrapper : public GpuWrapper
 {
 public:
 	OpenCLWrapper();
-	bool Init(size_t platformIndex, size_t deviceIndex, bool shared = false);
+	bool Init(size_t platformIndex, size_t deviceIndex, bool shared = false) override;
 
 	//Programs.
-	bool AddProgram(const string& name, const string& program, const string& entryPoint, bool doublePrecision);
-	void ClearPrograms();
+	bool AddProgram(const string& name, const string& program, const string& entryPoint, bool doublePrecision) override;
+	void ClearPrograms() override;
 
 	//Buffers.
-	bool AddBuffer(const string& name, size_t size, cl_mem_flags flags = CL_MEM_READ_WRITE);
-	bool AddHostBuffer(const string& name, size_t size, void* data);
-	bool AddAndWriteBuffer(const string& name, void* data, size_t size, cl_mem_flags flags = CL_MEM_READ_WRITE);
-	bool WriteBuffer(const string& name, void* data, size_t size);
-	bool WriteBuffer(size_t bufferIndex, void* data, size_t size);
-	bool ReadBuffer(const string& name, void* data, size_t size);
-	bool ReadBuffer(size_t bufferIndex, void* data, size_t size);
+	bool AddBuffer(const string& name, size_t size) override;
+	bool AddBuffer(const string& name, size_t size, cl_mem_flags flags);
+	bool AddHostBuffer(const string& name, size_t size, void* data) override;
+	bool AddAndWriteBuffer(const string& name, void* data, size_t size) override;
+	bool AddAndWriteBuffer(const string& name, void* data, size_t size, cl_mem_flags flags);
+	bool WriteBuffer(const string& name, void* data, size_t size) override;
+	bool WriteBuffer(size_t bufferIndex, void* data, size_t size) override;
+	bool ReadBuffer(const string& name, void* data, size_t size) override;
+	bool ReadBuffer(size_t bufferIndex, void* data, size_t size) override;
 	static constexpr size_t TransferChunkSize = size_t(1) << 30;
-	int FindBufferIndex(const string& name);
-	size_t GetBufferSize(const string& name);
-	size_t GetBufferSize(size_t bufferIndex);
-	void ClearBuffers();
+	int FindBufferIndex(const string& name) override;
+	size_t GetBufferSize(const string& name) override;
+	size_t GetBufferSize(size_t bufferIndex) override;
+	void ClearBuffers() override;
 
 	//Images.
+	bool AddAndWriteRgbaImage(const string& name, eGpuImageAccess access, size_t width, size_t height, void* data, bool shared = false, GLuint texName = 0) override;
 	bool AddAndWriteImage(const string& name, cl_mem_flags flags, const cl::ImageFormat& format, ::size_t width, ::size_t height, ::size_t row_pitch, void* data = nullptr, bool shared = false, GLuint texName = 0);
-	bool WriteImage2D(size_t index, bool shared, size_t width, size_t height, size_t row_pitch, void* data);
-	bool ReadImage(const string& name, ::size_t width, ::size_t height, ::size_t row_pitch, bool shared, void* data);
+	bool WriteImage2D(size_t index, bool shared, size_t width, size_t height, size_t row_pitch, void* data) override;
+	bool ReadImage(const string& name, ::size_t width, ::size_t height, ::size_t row_pitch, bool shared, void* data) override;
 	bool ReadImage(size_t imageIndex, ::size_t width, ::size_t height, ::size_t row_pitch, bool shared, void* data);
-	int FindImageIndex(const string& name, bool shared);
+	int FindImageIndex(const string& name, bool shared) override;
 	size_t GetImageSize(const string& name, bool shared);
 	size_t GetImageSize(size_t imageIndex, bool shared);
 	bool CompareImageParams(cl::Image& image, cl_mem_flags flags, const cl::ImageFormat& format, ::size_t width, ::size_t height, ::size_t row_pitch);
 	void ClearImages(bool shared);
 	bool CreateImage2D(cl::Image2D& image2D, cl_mem_flags flags, cl::ImageFormat format, ::size_t width, ::size_t height, ::size_t row_pitch = 0, void* data = nullptr);
 	bool CreateImage2DGL(cl::ImageGL& image2DGL, cl_mem_flags flags, GLenum target, GLint miplevel, GLuint texobj);
-	bool EnqueueAcquireGLObjects(const string& name);
+	bool EnqueueAcquireGLObjects(const string& name) override;
 	bool EnqueueAcquireGLObjects(cl::ImageGL& image);
-	bool EnqueueReleaseGLObjects(const string& name);
+	bool EnqueueReleaseGLObjects(const string& name) override;
 	bool EnqueueReleaseGLObjects(cl::ImageGL& image);
 #ifdef  OCL_USE_1_2_V
 	bool EnqueueAcquireGLObjects(const VECTOR_CLASS<cl::Memory>* memObjects = nullptr);
@@ -144,9 +148,10 @@ public:
 	bool CreateSampler(cl::Sampler& sampler, cl_bool normalizedCoords, cl_addressing_mode addressingMode, cl_filter_mode filterMode);
 
 	//Arguments.
-	bool SetBufferArg(size_t kernelIndex, cl_uint argIndex, const string& name);
-	bool SetBufferArg(size_t kernelIndex, cl_uint argIndex, size_t bufferIndex);
-	bool SetImageArg(size_t kernelIndex, cl_uint argIndex, bool shared, const string& name);
+	bool SetBufferArg(size_t kernelIndex, cl_uint argIndex, const string& name) override;
+	bool SetBufferArg(size_t kernelIndex, cl_uint argIndex, size_t bufferIndex) override;
+	bool SetImageArg(size_t kernelIndex, cl_uint argIndex, bool shared, const string& name) override;
+	bool SetArgBytes(size_t kernelIndex, uint argIndex, const void* data, size_t size) override;
 	bool SetImageArg(size_t kernelIndex, cl_uint argIndex, bool shared, size_t imageIndex);
 
 	/// <summary>
@@ -170,21 +175,22 @@ public:
 	}
 
 	//Kernels.
-	int FindKernelIndex(const string& name);
-	bool RunKernel(size_t kernelIndex, size_t totalGridWidth, size_t totalGridHeight, size_t totalGridDepth, size_t blockWidth, size_t blockHeight, size_t blockDepth);
+	int FindKernelIndex(const string& name) override;
+	bool RunKernel(size_t kernelIndex, size_t totalGridWidth, size_t totalGridHeight, size_t totalGridDepth, size_t blockWidth, size_t blockHeight, size_t blockDepth) override;
 
 	//Accessors.
-	bool Ok() const;
-	bool Shared() const;
+	bool Ok() const override;
+	bool Shared() const override;
 	const cl::Context& Context() const;
 	size_t PlatformIndex() const;
 	size_t DeviceIndex() const;
 	size_t TotalDeviceIndex() const;
-	const string& DeviceName() const;
-	size_t LocalMemSize() const;
-	size_t GlobalMemSize() const;
-	size_t MaxAllocSize() const;
-	size_t WarpSize();
+	const string& DeviceName() const override;
+	size_t LocalMemSize() const override;
+	size_t GlobalMemSize() const override;
+	size_t MaxAllocSize() const override;
+	size_t WarpSize() override;
+	eGpuBackend Backend() const override;
 
 	//Public virtual functions overridden from base classes.
 	void ClearErrorReport() noexcept override;

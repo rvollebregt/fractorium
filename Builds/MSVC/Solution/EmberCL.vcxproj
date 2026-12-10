@@ -133,6 +133,7 @@
     <ClCompile Include="..\..\..\Source\EmberCL\FunctionMapper.cpp" />
     <ClCompile Include="..\..\..\Source\EmberCL\IterOpenCLKernelCreator.cpp" />
     <ClCompile Include="..\..\..\Source\EmberCL\OpenCLInfo.cpp" />
+    <ClCompile Include="..\..\..\Source\EmberCL\GpuWrapper.cpp" />
     <ClCompile Include="..\..\..\Source\EmberCL\OpenCLWrapper.cpp" />
     <ClCompile Include="..\..\..\Source\EmberCL\RendererCL.cpp" />
     <ClCompile Include="..\..\..\Source\EmberCL\RendererClDevice.cpp" />
@@ -163,6 +164,7 @@
     <ClInclude Include="..\..\..\Source\EmberCL\FunctionMapper.h" />
     <ClInclude Include="..\..\..\Source\EmberCL\IterOpenCLKernelCreator.h" />
     <ClInclude Include="..\..\..\Source\EmberCL\OpenCLInfo.h" />
+    <ClInclude Include="..\..\..\Source\EmberCL\GpuWrapper.h" />
     <ClInclude Include="..\..\..\Source\EmberCL\OpenCLWrapper.h" />
     <ClInclude Include="..\..\..\Source\EmberCL\RendererCL.h" />
     <ClInclude Include="..\..\..\Source\EmberCL\EmberCLPch.h" />

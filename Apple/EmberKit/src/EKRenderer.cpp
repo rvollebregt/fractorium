@@ -79,7 +79,33 @@ PassResult stepWith(EmberNs::Renderer<T, float>& renderer, int subBatches, Rende
 	return { true, "", finished, progressOf(renderer, finished), toImage(impl.buffer, impl.width, impl.height) };
 }
 
-void createGpuRenderer(RendererImpl& impl)
+bool adoptGpuRenderer(RendererImpl& impl, std::unique_ptr<EmberCLns::RendererCL<float, float>> renderer)
+{
+	if (!renderer->Ok())
+	{
+		impl.error = renderer->ErrorReportString();
+		return false;
+	}
+
+	impl.deviceName = renderer->Devices().front()->m_Wrapper.DeviceName();
+	impl.gpuCL = renderer.get();
+	impl.gpu = std::move(renderer);
+	return true;
+}
+
+void createMetalRenderer(RendererImpl& impl)
+{
+	if (!EmberMetalNs::MetalWrapper::DeviceAvailable())
+	{
+		impl.error = "No Metal device is available.";
+		return;
+	}
+
+	std::vector<std::pair<std::size_t, std::size_t>> devices { { 0, 0 } };
+	adoptGpuRenderer(impl, std::make_unique<EmberCLns::RendererCL<float, float>>(devices, false, 0, EmberCLns::eGpuBackend::METAL));
+}
+
+void createOpenCLRenderer(RendererImpl& impl)
 {
 	auto info = EmberCLns::OpenCLInfo::Instance();
 
@@ -89,18 +115,16 @@ void createGpuRenderer(RendererImpl& impl)
 		return;
 	}
 
-	const auto device = info->DeviceIndices().front();
-	auto renderer = std::make_unique<EmberCLns::RendererCL<float, float>>(std::vector<std::pair<std::size_t, std::size_t>> { device }, false, 0);
+	std::vector<std::pair<std::size_t, std::size_t>> devices { info->DeviceIndices().front() };
+	adoptGpuRenderer(impl, std::make_unique<EmberCLns::RendererCL<float, float>>(devices, false, 0, EmberCLns::eGpuBackend::OPENCL));
+}
 
-	if (!renderer->Ok())
-	{
-		impl.error = renderer->ErrorReportString();
-		return;
-	}
-
-	impl.deviceName = info->Devices()[device.first][device.second].getInfo<CL_DEVICE_NAME>(nullptr).c_str();
-	impl.gpuCL = renderer.get();
-	impl.gpu = std::move(renderer);
+void createGpuRenderer(RendererImpl& impl, GpuBackend backend)
+{
+	if (backend == GpuBackend::metal)
+		createMetalRenderer(impl);
+	else
+		createOpenCLRenderer(impl);
 }
 
 void createCpuRenderer(RendererImpl& impl)
@@ -116,6 +140,11 @@ std::size_t Image::byteCount() const { return rgba8.size(); }
 void Image::copyPixels(std::uint8_t* destination) const { std::copy(rgba8.begin(), rgba8.end(), destination); }
 
 Renderer::Renderer(RendererKind kind)
+	: Renderer(kind, gpuBackend())
+{
+}
+
+Renderer::Renderer(RendererKind kind, GpuBackend backend)
 	: m_Impl(std::make_shared<RendererImpl>())
 {
 	m_Impl->kind = kind;
@@ -123,7 +152,7 @@ Renderer::Renderer(RendererKind kind)
 	try
 	{
 		if (kind == RendererKind::gpu)
-			createGpuRenderer(*m_Impl);
+			createGpuRenderer(*m_Impl, backend);
 		else
 			createCpuRenderer(*m_Impl);
 	}

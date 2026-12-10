@@ -116,7 +116,7 @@ final class FinalRenderModel {
     }
 
     static func summary(_ settings: FinalRenderSettings, elapsed: Duration) -> String {
-        let device = settings.device == .gpu ? "GPU" : "CPU"
+        let device = settings.device == .gpu ? "GPU (\(FractoriumEngine.gpuBackend.displayName))" : "CPU"
         let seconds = elapsed.formatted(.units(allowed: [.minutes, .seconds], fractionalPart: .show(length: 1)))
         return "\(settings.width) × \(settings.height) · quality \(Int(settings.quality)) · supersample \(settings.supersample) · \(settings.format.rawValue) · \(device) · \(seconds)"
     }

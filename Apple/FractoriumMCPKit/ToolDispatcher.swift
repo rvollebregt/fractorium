@@ -53,6 +53,10 @@ public enum ServerSetup {
         }
     }
 
+    public static func selectGpuBackend(environment: [String: String] = ProcessInfo.processInfo.environment) {
+        FractoriumEngine.gpuBackend = GpuBackendPreference.forServer(environment: environment, appDefaults: UserDefaults(suiteName: GpuBackendPreference.appDefaultsDomain))
+    }
+
     public static func makeServer(dispatcher: ToolDispatcher, liveSocket: String? = nil) async -> Server {
         let server = Server(name: "fractorium", version: "1.0.0", title: "Fractorium", instructions: instructions,
                             capabilities: .init(tools: .init(listChanged: false)))

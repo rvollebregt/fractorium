@@ -24,6 +24,9 @@
     <ClCompile Include="..\..\..\Source\EmberCL\DllMain.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\..\Source\EmberCL\GpuWrapper.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\..\Source\EmberCL\OpenCLWrapper.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -50,6 +53,9 @@
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="..\..\..\Source\EmberCL\GpuWrapper.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="..\..\..\Source\EmberCL\OpenCLWrapper.h">
       <Filter>Header Files</Filter>
     </ClInclude>

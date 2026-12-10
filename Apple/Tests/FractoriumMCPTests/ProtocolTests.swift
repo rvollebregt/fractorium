@@ -59,8 +59,8 @@ final class MCPServerProcess: @unchecked Sendable {
 }
 
 struct ProtocolTests {
-    private static let server = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-        .deletingLastPathComponent().appending(path: "build/Build/Products/Debug/Fractorium.app/Contents/MacOS/fractorium-mcp")
+    private static let server = Bundle(for: MCPServerProcess.self).bundleURL.deletingLastPathComponent()
+        .appending(path: "Fractorium.app/Contents/MacOS/fractorium-mcp")
 
     private func content(_ response: [String: Any]) -> [[String: Any]] {
         (response["result"] as? [String: Any])?["content"] as? [[String: Any]] ?? []

@@ -3,6 +3,7 @@
 #include "EmberKit.h"
 #include "RendererCL.h"
 #include "OpenCLInfo.h"
+#include "MetalWrapper.h"
 #include "XmlToEmber.h"
 #include "EmberToXml.h"
 #include "VariationList.h"

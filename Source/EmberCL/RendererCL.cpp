@@ -23,15 +23,12 @@ namespace EmberCLns
 /// <param name="shared">True if shared with OpenGL, else false. Default: false.</param>
 /// <param name="outputTexID">The texture ID of the shared OpenGL texture if shared. Default: 0.</param>
 template <typename T, typename bucketT>
-RendererCL<T, bucketT>::RendererCL(const vector<pair<size_t, size_t>>& devices, bool shared, GLuint outputTexID)
+RendererCL<T, bucketT>::RendererCL(const vector<pair<size_t, size_t>>& devices, bool shared, GLuint outputTexID, eGpuBackend backend)
 	:
 	m_IterOpenCLKernelCreator(),
-	m_FinalAccumOpenCLKernelCreator(typeid(T) == typeid(double))
+	m_FinalAccumOpenCLKernelCreator(typeid(T) == typeid(double)),
+	m_Backend(backend)
 {
-	m_PaletteFormat.image_channel_order = CL_RGBA;
-	m_PaletteFormat.image_channel_data_type = CL_FLOAT;
-	m_FinalFormat.image_channel_order = CL_RGBA;
-	m_FinalFormat.image_channel_data_type = CL_FLOAT;
 	m_CompileBegun = [&]() { };
 	m_IterCountPerKernel = size_t(double(m_SubBatchPercentPerThread) * m_Ember.m_SubBatchSize);
 	Init(devices, shared, outputTexID);
@@ -74,13 +71,13 @@ bool RendererCL<T, bucketT>::Init(const vector<pair<size_t, size_t>>& devices, b
 	{
 		try
 		{
-			unique_ptr<RendererClDevice> cld(new RendererClDevice(devices[i].first, devices[i].second, i == 0 ? shared : false));
+			unique_ptr<RendererClDevice> cld(new RendererClDevice(devices[i].first, devices[i].second, i == 0 ? shared : false, m_Backend));
 
 			if ((b = cld->Init()))//Build a simple program to ensure OpenCL is working right.
 			{
 				if (b && !(b = cld->m_Wrapper.AddProgram(m_IterOpenCLKernelCreator.ZeroizeEntryPoint(), zeroizeProgram, m_IterOpenCLKernelCreator.ZeroizeEntryPoint(), m_DoublePrecision))) { ErrorStr(loc, "Failed to init zeroize program: "s + cld->ErrorReportString(), cld.get()); }
 
-				if (b && !(b = cld->m_Wrapper.AddAndWriteImage("Palette", CL_MEM_READ_ONLY, m_PaletteFormat, m_Ember.m_Palette.Size(), 1, 0, nullptr))) { ErrorStr(loc, "Failed to init palette buffer: "s + cld->ErrorReportString(), cld.get()); }
+				if (b && !(b = cld->m_Wrapper.AddAndWriteRgbaImage("Palette", eGpuImageAccess::READ_ONLY, m_Ember.m_Palette.Size(), 1, nullptr))) { ErrorStr(loc, "Failed to init palette buffer: "s + cld->ErrorReportString(), cld.get()); }
 
 				if (b && !(b = cld->m_Wrapper.AddAndWriteBuffer(m_GlobalSharedBufferName, m_GlobalShared.second.data(), m_GlobalShared.second.size() * sizeof(m_GlobalShared.second[0])))) { ErrorStr(loc, "Failed to init global shared buffer: "s + cld->ErrorReportString(), cld.get()); }//Empty at start, will be filled in later if needed.
 
@@ -153,6 +150,12 @@ bool RendererCL<T, bucketT>::Init(const vector<pair<size_t, size_t>>& devices, b
 /// <param name="outputTexID">The texture ID of the shared OpenGL texture if shared</param>
 /// <returns>True if success, else false.</returns>
 template <typename T, typename bucketT>
+eGpuBackend RendererCL<T, bucketT>::Backend() const noexcept
+{
+	return m_Backend;
+}
+
+template <typename T, typename bucketT>
 bool RendererCL<T, bucketT>::SetOutputTexture(GLuint outputTexID)
 {
 	bool success = true;
@@ -160,11 +163,11 @@ bool RendererCL<T, bucketT>::SetOutputTexture(GLuint outputTexID)
 
 	if (!m_Devices.empty())
 	{
-		OpenCLWrapper& firstWrapper = m_Devices[0]->m_Wrapper;
+		auto& firstWrapper = m_Devices[0]->m_Wrapper;
 		m_OutputTexID = outputTexID;
 		EnterResize();
 
-		if (!firstWrapper.AddAndWriteImage(m_FinalImageName, CL_MEM_WRITE_ONLY, m_FinalFormat, FinalRasW(), FinalRasH(), 0, nullptr, firstWrapper.Shared(), m_OutputTexID))
+		if (!firstWrapper.AddAndWriteRgbaImage(m_FinalImageName, eGpuImageAccess::WRITE_ONLY, FinalRasW(), FinalRasH(), nullptr, firstWrapper.Shared(), m_OutputTexID))
 		{
 			ErrorStr(loc, "Failed to init set output texture", m_Devices[0].get());
 			success = false;
@@ -908,7 +911,7 @@ EmberStats RendererCL<T, bucketT>::Iterate(size_t iterCount, size_t temporalSamp
 					}
 				}
 
-				if (b && !(b = wrapper.AddAndWriteImage("Palette", CL_MEM_READ_ONLY | CL_MEM_COPY_HOST_PTR, m_PaletteFormat, m_Dmap.Size(), 1, 0, m_Dmap.m_Entries.data())))
+				if (b && !(b = wrapper.AddAndWriteRgbaImage("Palette", eGpuImageAccess::READ_ONLY, m_Dmap.Size(), 1, m_Dmap.m_Entries.data())))
 				{
 					ErrorStr(loc, "Write palette buffer failed", device.get());
 					break;
@@ -1087,7 +1090,7 @@ bool RendererCL<T, bucketT>::RunIter(size_t iterCount, size_t temporalSample, si
 				std::this_thread::sleep_for(500ms);
 
 			//looptimer.Tic();
-			cl_uint argIndex = 0;
+			uint argIndex = 0;
 #ifdef TEST_CL
 			uint fuse = 0;
 #else
@@ -1234,7 +1237,7 @@ eRenderStatus RendererCL<T, bucketT>::RunLogScaleFilter()
 		if (kernelIndex != -1)
 		{
 			ConvertDensityFilter();
-			cl_uint argIndex = 0;
+			uint argIndex = 0;
 			size_t blockW = m_Devices[0]->WarpSize();
 			size_t blockH = 4;//A height of 4 seems to run the fastest.
 			size_t gridW = m_DensityFilterCL.m_SuperRasW;
@@ -1400,7 +1403,7 @@ eRenderStatus RendererCL<T, bucketT>::RunFinalAccum()
 	//Timing t(4);
 	bool b = true;
 	int accumKernelIndex = MakeAndGetFinalAccumProgram();
-	cl_uint argIndex;
+	uint argIndex;
 	size_t gridW;
 	size_t gridH;
 	size_t blockW;
@@ -1503,7 +1506,7 @@ bool RendererCL<T, bucketT>::ClearBuffer(size_t device, const string& bufferName
 	{
 		auto& wrapper = m_Devices[device]->m_Wrapper;
 		const auto kernelIndex = wrapper.FindKernelIndex(m_IterOpenCLKernelCreator.ZeroizeEntryPoint());
-		cl_uint argIndex = 0;
+		uint argIndex = 0;
 		static std::string loc = __FUNCTION__;
 
 		if (kernelIndex != -1)
@@ -1551,7 +1554,7 @@ bool RendererCL<T, bucketT>::RunDensityFilterPrivate(size_t kernelIndex, size_t 
 {
 	//Timing t(4);
 	bool b = true;
-	cl_uint argIndex = 0;
+	uint argIndex = 0;
 	static std::string loc = __FUNCTION__;
 
 	if (!m_Devices.empty())
@@ -1735,7 +1738,7 @@ bool RendererCL<T, bucketT>::SumDeviceHist()
 				//So read into it, then pass to the kernel below to sum to the primary device's histogram.
 				if ((b = (ReadHist(device) && ClearHist(device))))//Must clear hist on secondary devices after reading and summing because they'll be reused on a quality increase (KEEP_ITERATING).
 				{
-					cl_uint argIndex = 0;
+					uint argIndex = 0;
 
 					if (b && !(b = wrapper.SetBufferArg(kernelIndex, argIndex++, m_HostBufferName)))						 { ErrorStr(loc, "Setting host buffer argument failed", m_Devices[device].get()); break; }//Source buffer of v4bT.
 

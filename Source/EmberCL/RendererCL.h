@@ -102,13 +102,14 @@ class EMBERCL_API RendererCL : public Renderer<T, bucketT>, public RendererCLBas
 	using EmberNs::Renderer<T, bucketT>::m_SpatialFilter;
 
 public:
-	RendererCL(const vector<pair<size_t, size_t>>& devices, bool shared = false, GLuint outputTexID = 0);
+	RendererCL(const vector<pair<size_t, size_t>>& devices, bool shared = false, GLuint outputTexID = 0, eGpuBackend backend = eGpuBackend::OPENCL);
 	RendererCL(const RendererCL<T, bucketT>& renderer) = delete;
 	RendererCL<T, bucketT>& operator = (const RendererCL<T, bucketT>& renderer) = delete;
 	virtual ~RendererCL() = default;
 
 	//Non-virtual member functions for OpenCL specific tasks.
 	bool Init(const vector<pair<size_t, size_t>>& devices, bool shared, GLuint outputTexID);
+	eGpuBackend Backend() const noexcept;
 	bool SetOutputTexture(GLuint outputTexID);
 
 	//Iters per kernel/block/grid.
@@ -248,8 +249,7 @@ private:
 	//Kernels.
 	string m_IterKernel;
 
-	cl::ImageFormat m_PaletteFormat;
-	cl::ImageFormat m_FinalFormat;
+	eGpuBackend m_Backend = eGpuBackend::OPENCL;
 	cl::Image2D m_Palette;
 	cl::ImageGL m_AccumImage;
 	GLuint m_OutputTexID;

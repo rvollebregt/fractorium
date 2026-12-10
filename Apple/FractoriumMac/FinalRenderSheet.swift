@@ -133,7 +133,7 @@ struct FinalRenderSheet: View {
     private var devicePicker: some View {
         Picker("Renderer", selection: $model.settings.device) {
             if FractoriumEngine.gpuAvailable {
-                Text("GPU · single precision").tag(FlameRenderer.Kind.gpu)
+                Text("GPU · \(FractoriumEngine.gpuBackend.displayName) · single precision").tag(FlameRenderer.Kind.gpu)
             }
             Text("CPU · double precision").tag(FlameRenderer.Kind.cpu)
         }

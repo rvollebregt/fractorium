@@ -7,7 +7,18 @@ enum AppSettings {
     static let previewSizeKey = "previewMaxDimension"
     static let randomWidthKey = "randomFlameWidth"
     static let randomHeightKey = "randomFlameHeight"
+    static let gpuBackendKey = GpuBackendPreference.key
     static let previewSizes = [640, 960, 1280, 1920]
+    static let rendererSettingsChanged = Notification.Name("FractoriumRendererSettingsChanged")
+
+    static var gpuBackend: GpuBackend {
+        GpuBackendPreference.stored(in: .standard)
+    }
+
+    static func applyRendererSettings() {
+        FractoriumEngine.gpuBackend = gpuBackend
+        NotificationCenter.default.post(name: rendererSettingsChanged, object: nil)
+    }
 
     static var preferredRenderer: FlameRenderer.Kind {
         let wantsCPU = UserDefaults.standard.string(forKey: rendererKey) == "cpu"
@@ -34,6 +45,7 @@ enum AppSettings {
 struct SettingsView: View {
     @AppStorage(AppSettings.rendererKey) private var renderer = "gpu"
     @AppStorage(AppSettings.previewSizeKey) private var previewSize = 1280
+    @AppStorage(AppSettings.gpuBackendKey) private var gpuBackend = GpuBackendPreference.preferred.rawValue
     @AppStorage(AppSettings.randomWidthKey) private var randomWidth = 1280
     @AppStorage(AppSettings.randomHeightKey) private var randomHeight = 720
     @AppStorage(LiveBridge.enabledKey) private var liveMode = true
@@ -45,10 +57,15 @@ struct SettingsView: View {
                     Text("GPU · single precision").tag("gpu").disabled(!FractoriumEngine.gpuAvailable)
                     Text("CPU · double precision").tag("cpu")
                 }
+                Picker("GPU backend", selection: $gpuBackend) {
+                    ForEach(GpuBackend.allCases, id: \.rawValue) { backend in
+                        Text(backend.displayName).tag(backend.rawValue).disabled(!FractoriumEngine.isAvailable(backend))
+                    }
+                }
                 Picker("Preview resolution", selection: $previewSize) {
                     ForEach(AppSettings.previewSizes, id: \.self) { Text("\($0) pixels").tag($0) }
                 }
-                Text("Applies to windows opened after the change.").font(.caption).foregroundStyle(.secondary)
+                Text("Open previews switch right away. The GPU backend also applies to final renders and Claude.").font(.caption).foregroundStyle(.secondary)
             }
             Section("Claude") {
                 Toggle("Let Claude edit open documents (live mode)", isOn: $liveMode)
@@ -62,6 +79,9 @@ struct SettingsView: View {
                 TextField("Height", value: $randomHeight, format: .number)
             }
         }
+        .onChange(of: renderer) { AppSettings.applyRendererSettings() }
+        .onChange(of: gpuBackend) { AppSettings.applyRendererSettings() }
+        .onChange(of: previewSize) { AppSettings.applyRendererSettings() }
         .formStyle(.grouped)
         .frame(width: 460)
         .padding()

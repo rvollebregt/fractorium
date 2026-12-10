@@ -40,6 +40,7 @@ SOURCES += \
     $$PRJ_SRC_DIR/DllMain.cpp \
     $$PRJ_SRC_DIR/FinalAccumOpenCLKernelCreator.cpp \
     $$PRJ_SRC_DIR/FunctionMapper.cpp \
+    $$PRJ_SRC_DIR/GpuWrapper.cpp \
     $$PRJ_SRC_DIR/IterOpenCLKernelCreator.cpp \
     $$PRJ_SRC_DIR/OpenCLInfo.cpp \
     $$PRJ_SRC_DIR/OpenCLWrapper.cpp \
@@ -56,6 +57,7 @@ HEADERS += \
     $$PRJ_SRC_DIR/EmberCLStructs.h \
     $$PRJ_SRC_DIR/FinalAccumOpenCLKernelCreator.h \
     $$PRJ_SRC_DIR/FunctionMapper.h \
+    $$PRJ_SRC_DIR/GpuWrapper.h \
     $$PRJ_SRC_DIR/IterOpenCLKernelCreator.h \
     $$PRJ_SRC_DIR/OpenCLInfo.h \
     $$PRJ_SRC_DIR/OpenCLWrapper.h \

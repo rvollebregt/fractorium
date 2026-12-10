@@ -18,7 +18,7 @@ namespace EmberCLns
 class EMBERCL_API RendererClDevice : public EmberReport
 {
 public:
-	RendererClDevice(size_t platform, size_t device, bool shared);
+	RendererClDevice(size_t platform, size_t device, bool shared, eGpuBackend backend = eGpuBackend::OPENCL);
 	bool Init();
 	bool Ok() const noexcept;
 	bool Shared() const noexcept;
@@ -26,14 +26,19 @@ public:
 	size_t WarpSize() const noexcept;
 	size_t PlatformIndex() const noexcept;
 	size_t DeviceIndex() const noexcept;
+	eGpuBackend Backend() const noexcept;
 
 	//Public virtual functions overridden from base classes.
 	void ClearErrorReport() noexcept override;
 	string ErrorReportString() override;
 	vector<string> ErrorReport() override;
 
+private:
+	unique_ptr<GpuWrapper> m_WrapperStorage;
+
+public:
 	size_t m_Calls;
-	OpenCLWrapper m_Wrapper;
+	GpuWrapper& m_Wrapper;
 
 private:
 	bool m_Init;

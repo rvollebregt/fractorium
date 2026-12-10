@@ -19,10 +19,12 @@ public final class FlameRenderer: @unchecked Sendable {
     private var native: ek.Renderer
     private let progressReader: ek.Renderer
     public let kind: Kind
+    public let backend: GpuBackend?
 
-    public init(kind: Kind) throws {
+    public init(kind: Kind, backend: GpuBackend = FractoriumEngine.gpuBackend) throws {
         self.kind = kind
-        native = ek.Renderer(kind == .gpu ? .gpu : .cpu)
+        self.backend = kind == .gpu ? backend : nil
+        native = ek.Renderer(kind == .gpu ? .gpu : .cpu, backend.native)
         progressReader = native
         guard native.isReady() else {
             throw FractoriumError.rendererUnavailable(String(native.errorReport()))

@@ -21,8 +21,15 @@ EngineSingletons& singletons()
 	return instance;
 }
 
+std::atomic<GpuBackend>& selectedGpuBackend()
+{
+	static std::atomic<GpuBackend> backend { GpuBackend::openCL };
+	return backend;
+}
+
 void createSingletons(EngineSingletons& s)
 {
+	EmberMetalNs::MetalWrapper::Register();
 	s.varFuncsFloat = EmberNs::VarFuncs<float>::Instance();
 	s.varFuncsDouble = EmberNs::VarFuncs<double>::Instance();
 	s.variationsFloat = EmberNs::VariationList<float>::Instance();
@@ -67,8 +74,16 @@ const std::string& enginePalettePath()
 
 bool gpuAvailable()
 {
+	return gpuBackendAvailable(gpuBackend());
+}
+
+bool gpuBackendAvailable(GpuBackend backend)
+{
 	try
 	{
+		if (backend == GpuBackend::metal)
+			return EmberMetalNs::MetalWrapper::DeviceAvailable();
+
 		auto info = EmberCLns::OpenCLInfo::Instance();
 		return info->Ok() && !info->DeviceIndices().empty();
 	}
@@ -76,5 +91,15 @@ bool gpuAvailable()
 	{
 		return false;
 	}
+}
+
+void setGpuBackend(GpuBackend backend)
+{
+	selectedGpuBackend().store(backend);
+}
+
+GpuBackend gpuBackend()
+{
+	return selectedGpuBackend().load();
 }
 }

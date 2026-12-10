@@ -19,18 +19,23 @@ public final class PreviewRenderer: @unchecked Sendable {
     private let lock = NSLock()
     private var pending: Job?
     private var running = false
+    private var cancelled = false
 
-    public init(kind: FlameRenderer.Kind, maxDimension: Int = 1280, onEvent: @escaping @Sendable (Event) -> Void) throws {
-        renderer = try FlameRenderer(kind: kind)
+    public init(kind: FlameRenderer.Kind, backend: GpuBackend = FractoriumEngine.gpuBackend, maxDimension: Int = 1280, onEvent: @escaping @Sendable (Event) -> Void) throws {
+        renderer = try FlameRenderer(kind: kind, backend: backend)
         self.maxDimension = maxDimension
         maxSubBatches = kind == .gpu ? 4 : 5
         self.onEvent = onEvent
     }
 
     public var deviceName: String { renderer.deviceName }
+    public var kind: FlameRenderer.Kind { renderer.kind }
+    public var backend: GpuBackend? { renderer.backend }
+    public var maxSize: Int { maxDimension }
     public var usesDoublePrecision: Bool { renderer.usesDoublePrecision }
 
     public func show(_ flame: Flame, impact: RenderImpact = .fullRender) {
+        guard !lock.withLock({ cancelled }) else { return }
         let job = Job(flame: flame.fitted(within: maxDimension), impact: impact)
         let wasRunning = lock.withLock {
             pending = merged(pending, with: job)
@@ -53,6 +58,7 @@ public final class PreviewRenderer: @unchecked Sendable {
         var active = false
         var subBatches = 1
         while true {
+            if stopIfCancelled() { return }
             if let job = takePending() {
                 renderer.setFlame(job.flame, impact: job.impact)
                 active = true
@@ -84,6 +90,22 @@ public final class PreviewRenderer: @unchecked Sendable {
         lock.withLock {
             defer { pending = nil }
             return pending
+        }
+    }
+
+    public func cancel() {
+        lock.withLock {
+            cancelled = true
+            pending = nil
+        }
+        renderer.abort()
+    }
+
+    private func stopIfCancelled() -> Bool {
+        lock.withLock {
+            guard cancelled else { return false }
+            running = false
+            return true
         }
     }
 

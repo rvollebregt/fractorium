@@ -13,4 +13,13 @@ public enum FractoriumEngine {
     public static var gpuAvailable: Bool {
         ek.gpuAvailable()
     }
+
+    public static var gpuBackend: GpuBackend {
+        get { GpuBackend(native: ek.gpuBackend()) }
+        set { ek.setGpuBackend(newValue.native) }
+    }
+
+    public static func isAvailable(_ backend: GpuBackend) -> Bool {
+        ek.gpuBackendAvailable(backend.native)
+    }
 }

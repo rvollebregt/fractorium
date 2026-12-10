@@ -36,6 +36,12 @@ enum class RendererKind : int
 	cpu
 };
 
+enum class GpuBackend : int
+{
+	openCL,
+	metal
+};
+
 enum class RenderImpact : int
 {
 	accumOnly = 1,
@@ -313,6 +319,7 @@ class Renderer
 {
 public:
 	explicit Renderer(RendererKind kind);
+	Renderer(RendererKind kind, GpuBackend backend);
 
 	bool isReady() const;
 	RendererKind kind() const;
@@ -340,5 +347,24 @@ Status loadPaletteFile(const std::string& path);
 StringList paletteCollections();
 PaletteInfoList palettesInCollection(const std::string& collection);
 ColorList adjustPalette(const ColorList& base, const PaletteAdjustmentValues& adjustment);
+struct MetalKernelTranslation
+{
+	bool ok = false;
+	std::string source;
+	std::string error;
+	StringList entryPoints;
+};
+
+struct KernelBuildReport
+{
+	int built = 0;
+	StringList failures;
+};
+
+MetalKernelTranslation translateKernelToMetal(const std::string& openCLSource);
+KernelBuildReport buildRendererKernels(GpuBackend backend, int variationStride);
 bool gpuAvailable();
+bool gpuBackendAvailable(GpuBackend backend);
+void setGpuBackend(GpuBackend backend);
+GpuBackend gpuBackend();
 }
