@@ -32,6 +32,7 @@ public:
 	const cl::Device* DeviceFromId(cl_device_id id, size_t& platform, size_t& device) const;
 	string DumpInfo() const;
 	bool Ok() const;
+	bool SupportsDoublePrecision(size_t platform, size_t device) const;
 	bool CreateContext(const cl::Platform& platform, cl::Context& context, bool shared);
 	bool CheckCL(cl_int err, const char* name);
 	string ErrorToStringCL(cl_int err);

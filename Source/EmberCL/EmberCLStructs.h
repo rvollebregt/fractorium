@@ -26,7 +26,9 @@ static string ConstantDefinesString(bool doublePrecision)
 	   "#if defined(cl_khr_fp64)\n"//Khronos extension available?
 	   "	#pragma OPENCL EXTENSION cl_khr_fp64 : enable\n"
 	   "#endif\n"
-	   "#pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable\n";//Only supported on nVidia.
+	   "#if defined(cl_khr_int64_base_atomics)\n"
+	   "	#pragma OPENCL EXTENSION cl_khr_int64_base_atomics : enable\n"//Only supported on nVidia.
+	   "#endif\n";
 
 	if (doublePrecision)
 	{

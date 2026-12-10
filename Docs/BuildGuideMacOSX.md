@@ -1,12 +1,12 @@
 # Build Guide for Mac OS/X
 
+Fractorium builds natively for Apple Silicon (arm64). GPU rendering uses Apple's OpenCL 1.2 driver.
+
 Install Xcode from the App Store
 
-Install Qt 6.11.2 or greater
+Install Command Line Tools for Xcode
 
 Install [homebrew](http://brew.sh/).
-
-Install Command Line Tools for Xcode
 
 Clone the repository:
 
@@ -14,19 +14,13 @@ Clone the repository:
 git clone https://github.com/mfeemster/fractorium.git
 ```
 
-Install the dependencies:
+Install Qt and the dependencies:
 
 ```
-brew install glm jpeg libpng glib openexr@2
+brew install qt glm jpeg-turbo libpng libxml2 openexr imath
 ```
 
-Add the Qt `bin` folder to `PATH` to make `qmake` available. In
-`~/.bash_profile` or `~/.bashrc`:
-
-```
-PATH=/usr/local/opt/qt6/bin:$PATH
-export PATH
-```
+Homebrew installs `qmake` into `/opt/homebrew/bin`, which is already on `PATH` after the Homebrew setup.
 
 Building:
 
@@ -41,7 +35,7 @@ Creating the app bundle:
 
 ```
 cd dist/scripts
-./build_mac.sh
+QT_DIR=/opt/homebrew ./build_mac.sh
 ```
 
 Running the binary from the release folder:
@@ -57,3 +51,7 @@ Installing:
 ```
 Open Fractorium.dmg and copy Fractorium.app to /Applications.
 ```
+
+## GPU rendering
+
+Apple GPUs do not support double precision in OpenCL. When OpenCL rendering is selected on such a device, Fractorium, EmberRender, EmberAnimate and EmberGenome render in single precision.

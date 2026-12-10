@@ -817,6 +817,9 @@ eRenderStatus RendererCL<T, bucketT>::GaussianDensityFilter()
 template <typename T, typename bucketT>
 eRenderStatus RendererCL<T, bucketT>::AccumulatorToFinalImage(vector<v4F>& pixels, size_t finalOffset)
 {
+	if (m_Ember.m_Ink.m_Enabled)
+		return ReadAccum() ? Renderer<T, bucketT>::AccumulatorToFinalImage(pixels, finalOffset) : eRenderStatus::RENDER_ERROR;
+
 	auto status = RunFinalAccum();
 
 	if (status == eRenderStatus::RENDER_OK && !m_Devices.empty() && !m_Devices[0]->m_Wrapper.Shared())

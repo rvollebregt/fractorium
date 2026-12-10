@@ -1737,6 +1737,7 @@ bool XmlToEmber<T>::ParseEmberElement(xmlNode* emberNode, Ember<T>& currentEmber
 			   >> currentEmber.m_Background[1]
 			   >> currentEmber.m_Background[2];
 		}
+		else if (currentEmber.m_Ink.ParseAttribute(reinterpret_cast<const char*>(curAtt->name), attStr)) {}
 		else if (!Compare(curAtt->name, "curves"))
 		{
 			auto splits = Split(attStr, ' ');
@@ -2498,7 +2499,7 @@ bool XmlToEmber<T>::ParseXform(xmlNode* childNode, Xform<T>& xform, bool motion,
 					auto varnamewithunderscore = parVar->m_Name + "_";
 					auto fullprefix = prefix + varnamewithunderscore;
 
-					if (StartsWith(s, fullprefix, true))
+					if (StartsWith(s, fullprefix, true) || StartsWith(s, varnamewithunderscore, true))
 					{
 						//Do nothing.
 					}

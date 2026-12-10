@@ -8,6 +8,7 @@
 #include "EmberMotion.h"
 #include "CarToRas.h"
 #include "VarFuncs.h"
+#include "InkStyle.h"
 
 /// <summary>
 /// Ember class.
@@ -162,6 +163,7 @@ public:
 		m_ScaleType	  = ember.ScaleType();
 		m_Palette	  = ember.m_Palette;
 		m_Curves	  = ember.m_Curves;
+		m_Ink		  = ember.m_Ink;
 		m_Xforms.clear();
 
 		for (size_t i = 0; i < ember.XformCount(); i++)
@@ -1422,6 +1424,7 @@ public:
 	/// <param name="useDefaults">Use reasonable default if true, else use out of bounds values.</param>
 	void Clear(bool useDefaults = true)
 	{
+		m_Ink = InkStyle();
 		m_Palette.m_Index = -1;
 		m_CenterX = 0;
 		m_CenterY = 0;
@@ -1765,6 +1768,8 @@ public:
 	//The background color of the image used in final accumulation, ranged 0-1.
 	//Xml field: "background".
 	Color<T> m_Background;
+
+	InkStyle m_Ink;
 
 	//Animation/interpolation.
 

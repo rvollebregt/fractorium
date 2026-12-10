@@ -214,8 +214,10 @@
 #if defined(linux) || defined(__APPLE__) || defined(__MACOSX)
 #include <alloca.h>
 
+#if defined(__x86_64__) || defined(__i386__)
 #include <emmintrin.h>
 #include <xmmintrin.h>
+#endif
 #endif // linux
 
 #include <cstring>
@@ -1038,7 +1040,11 @@ namespace detail {
 #endif // !_WIN32
     }
 
+#if defined(__x86_64__) || defined(__i386__) || defined(_M_X64) || defined(_M_IX86)
     inline void fence() { _mm_mfence(); }
+#else
+    inline void fence() { __sync_synchronize(); }
+#endif
 }; // namespace detail
 
     

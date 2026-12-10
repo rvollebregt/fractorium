@@ -219,6 +219,11 @@ static vector<pair<size_t, size_t>> Devices(const QList<QVariant>& selectedDevic
 	return vec;
 }
 
+static bool UseDoublePrecision(bool doubleRequested, bool useOpenCL, const QList<QVariant>& selectedDevices)
+{
+	return doubleRequested && (!useOpenCL || SupportsDoublePrecision(Devices(selectedDevices)));
+}
+
 /// <summary>
 /// Setup a table showing all available OpenCL devices on the system.
 /// Create checkboxes and radio buttons which allow the user to specify

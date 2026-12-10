@@ -1,9 +1,6 @@
 #include "FractoriumPch.h"
 #include "Fractorium.h"
 #include <QtWidgets/QApplication>
-#include <xmmintrin.h>
-#include <immintrin.h>
-#include <pmmintrin.h>
 
 #ifdef __APPLE__
 /// <summary>
@@ -35,8 +32,7 @@ int main(int argc, char* argv[])
 	QMessageBox::critical(nullptr, "Error", "Fractorium cannot be run in test mode, undefine ISAAC_FLAM3_DEBUG first.");
 	return 1;
 #endif
-	_MM_SET_FLUSH_ZERO_MODE(_MM_FLUSH_ZERO_ON);
-	_MM_SET_DENORMALS_ZERO_MODE(_MM_DENORMALS_ZERO_ON);
+	DisableDenormals();
 	auto vf = VarFuncs<float>::Instance();//Create instances that will stay alive until the program exits.
 	auto vlf = VariationList<float>::Instance();
 	auto palf = PaletteList<float>::Instance();

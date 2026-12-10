@@ -18,6 +18,9 @@ FractoriumFinalRenderDialog::FractoriumFinalRenderDialog(QWidget* p, Qt::WindowF
 	: QDialog(p, f)
 {
 	ui.setupUi(this);
+#ifdef __APPLE__
+	ui.FinalRenderDoublePrecisionCheckBox->hide();
+#endif
 	int row = 0;
 	const auto spinHeight = 20;
 	const auto dmax = numeric_limits<double>::max();
@@ -1039,7 +1042,7 @@ bool FractoriumFinalRenderDialog::CreateControllerFromGUI(bool createRenderer)
 		//Create a float or double controller based on the GUI.
 #ifdef DO_DOUBLE
 
-		if (Double())
+		if (UseDoublePrecision(Double(), m_Info->Ok() && OpenCL(), Devices()))
 			m_Controller = unique_ptr<FinalRenderEmberControllerBase>(new FinalRenderEmberController<double>(this));
 		else
 #endif

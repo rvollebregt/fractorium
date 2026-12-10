@@ -3,8 +3,8 @@
 OSX_BUILD_PATH=$PWD
 FRACTORIUM_RELEASE_ROOT=$PWD/../../Bin/release
 
-# Replace 6.11.3 with your Qt version, and ensure the installation path is the same
-QT_DIR=~/Qt/6.11.3/macos
+# Set QT_DIR to your Qt installation, e.g. QT_DIR=/opt/homebrew for Homebrew Qt
+QT_DIR=${QT_DIR:-~/Qt/6.11.3/macos}
 QT_MACDEPLOY=$QT_DIR/bin/macdeployqt6
 QT_LIB_PATH=$QT_DIR/lib
 DIST_DIR=$PWD/..

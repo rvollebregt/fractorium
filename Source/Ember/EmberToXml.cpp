@@ -146,6 +146,7 @@ string EmberToXml<T>::ToString(Ember<T>& ember, const string& extraAttributes, s
 	os << " brightness=\"" << ember.m_Brightness << "\"";
 	os << " gamma=\"" << ember.m_Gamma << "\"";
 	os << " highlight_power=\"" << ember.m_HighlightPower << "\"";
+	os << ember.m_Ink.ToXmlAttributes();
 	os << " logscale_k2=\"" << ember.m_K2 << "\"";
 	os << " vibrancy=\"" << ember.m_Vibrancy << "\"";
 	os << " estimator_radius=\"" << ember.m_MaxRadDE << "\"";

@@ -14,6 +14,9 @@ FractoriumOptionsDialog::FractoriumOptionsDialog(QWidget* p, Qt::WindowFlags f)
 	int row = 0;
 	const auto spinHeight = 20;
 	ui.setupUi(this);
+#ifdef __APPLE__
+	ui.DoublePrecisionCheckBox->hide();
+#endif
 	m_Settings = FractoriumSettings::DefInstance();
 	m_Info = OpenCLInfo::Instance();
 	auto table = ui.OptionsXmlSavingTable;

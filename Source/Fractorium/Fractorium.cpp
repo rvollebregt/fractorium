@@ -114,7 +114,7 @@ Fractorium::Fractorium(QWidget* p)
 	//of their respective objects.
 #ifdef DO_DOUBLE
 
-	if (m_Settings->Double())
+	if (UseDoublePrecision(m_Settings->Double(), m_Info->Ok() && m_Settings->OpenCL(), m_Settings->Devices()))
 		m_Controller = unique_ptr<FractoriumEmberControllerBase>(new FractoriumEmberController<double>(this));
 	else
 #endif

@@ -15,6 +15,15 @@ autobuild {
 
 #2) Declare where dependency folders are.
 #   Parent folders for third party dependencies and their compiled outputs.
+macx {
+	exists(/opt/homebrew) {
+		HOMEBREW_PREFIX = /opt/homebrew
+	}
+	else {
+		HOMEBREW_PREFIX = /usr/local
+	}
+}
+
 win32: {
 	EXTERNAL_DIR = $$absolute_path($$EMBER_ROOT/..)
 	EXTERNAL_LIB = $$absolute_path($$EMBER_ROOT/Deps)
@@ -72,9 +81,10 @@ unix:!macx {
 	INCLUDEPATH += /usr/include/libxml2
 }
 else {
-	INCLUDEPATH += /usr/local/opt/ilmbase/include/OpenEXR
-	INCLUDEPATH += /usr/local/opt/openexr@2/include
-	INCLUDEPATH += /usr/local/opt/jpeg/include
+	INCLUDEPATH += $$HOMEBREW_PREFIX/include
+	INCLUDEPATH += $$HOMEBREW_PREFIX/include/Imath
+	INCLUDEPATH += $$HOMEBREW_PREFIX/include/OpenEXR
+	INCLUDEPATH += $$HOMEBREW_PREFIX/opt/libxml2/include/libxml2
 }
 
 #libjpeg and libpng aren't in separate folders, so nothing to add here for them.
@@ -119,10 +129,8 @@ win32 {
 macx {
 	LIBS += -framework OpenGL
 	LIBS += -framework OpenCL
-	LIBS += -L/usr/local/lib# homebrew installs into /usr/local
-	LIBS += -L/usr/local/opt/jpeg/lib
-	LIBS += -L/usr/local/opt/openexr@2/lib
-	LIBS += -L/usr/local/opt/ilmbase/lib
+	LIBS += -L$$HOMEBREW_PREFIX/lib
+	LIBS += -L$$HOMEBREW_PREFIX/opt/libxml2/lib
 }
 
 unix:!macx {
@@ -147,7 +155,6 @@ CONFIG(debug, debug|release) {
 #8) Set compiler options.
 QMAKE_CXXFLAGS_RELEASE += -O2
 QMAKE_CXXFLAGS_RELEASE += -DNDEBUG
-QMAKE_CXXFLAGS += -D_M_X64
 QMAKE_CXXFLAGS += -D_CONSOLE
 QMAKE_CXXFLAGS += -D_USRDLL
 QMAKE_CXXFLAGS -= -D_UNICODE
@@ -193,8 +200,11 @@ win32 {
 	QMAKE_CXXFLAGS_DEBUG += /Ob2 #Inline function expansion: any suitable.
 }
 
+unix:!macx {
+	QMAKE_CXXFLAGS += -march=x86-64
+}
+
 !win32 {
-    QMAKE_CXXFLAGS += -march=x86-64
 	QMAKE_CXXFLAGS += -fPIC
 	QMAKE_CXXFLAGS += -fpermissive
 	QMAKE_CXXFLAGS += -pedantic
@@ -226,9 +236,8 @@ win32 {
 }
 
 macx {
-	QMAKE_MAC_SDK = macosx14.2
+	QMAKE_APPLE_DEVICE_ARCHS = arm64
 	QMAKE_MACOSX_DEPLOYMENT_TARGET = 13.0
-	QMAKE_CXXFLAGS += -mmacosx-version-min=13.0 -arch x86_64
 	QMAKE_CXXFLAGS += -stdlib=libc++
 }
 

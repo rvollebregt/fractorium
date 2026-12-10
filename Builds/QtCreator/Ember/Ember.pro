@@ -39,6 +39,8 @@ SOURCES += \
     $$PRJ_SRC_DIR/Ember.cpp \
     $$PRJ_SRC_DIR/EmberPch.cpp \
     $$PRJ_SRC_DIR/EmberToXml.cpp \
+    $$PRJ_SRC_DIR/InkStyle.cpp \
+    $$PRJ_SRC_DIR/InkToneMapper.cpp \
     $$PRJ_SRC_DIR/PaletteList.cpp \
     $$PRJ_SRC_DIR/RendererBase.cpp \
     $$PRJ_SRC_DIR/Renderer.cpp \
@@ -58,6 +60,7 @@ HEADERS += \
     $$PRJ_SRC_DIR/EmberDefines.h \
     $$PRJ_SRC_DIR/Ember.h \
     $$PRJ_SRC_DIR/EmberMotion.h \
+    $$PRJ_SRC_DIR/InkStyle.h \
     $$PRJ_SRC_DIR/EmberPch.h \
     $$PRJ_SRC_DIR/EmberToXml.h \
     $$PRJ_SRC_DIR/Interpolate.h \
