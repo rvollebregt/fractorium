@@ -86,6 +86,8 @@ public:
 	//Non-virtual render properties, getters and setters.
     T PixelAspectRatio() const;
 	void PixelAspectRatio(T pixelAspectRatio);
+	void DeferInk(bool defer);
+	void FinishDeferredInk(vector<v4F>& pixels, size_t width, size_t height);
 
 	//Non-virtual renderer properties, getters only.
     T                              Scale()          const;
@@ -157,6 +159,7 @@ private:
 	template <typename accumT> void GammaCorrection(tvec4<bucketT, glm::defaultp>& bucket, Color<bucketT>& background, bucketT g, bucketT linRange, bucketT vibrancy, bool scale, accumT* correctedChannels);
 	void CurveAdjust(bucketT& a, const glm::length_t& index);
 	void ApplyCurvesToInk(v4F* pixels, size_t count);
+	bool m_DeferInk = false;
 	void VectorizedLogScale(size_t row, size_t rowEnd);
 
 protected:

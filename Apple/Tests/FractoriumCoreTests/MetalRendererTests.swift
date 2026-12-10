@@ -47,6 +47,40 @@ struct MetalRendererTests {
         #expect(difference <= noise * 1.5 + 0.5, "Metal differs by \(difference), OpenCL run-to-run noise is \(noise)")
     }
 
+    @Test(arguments: [GpuBackend.metal, GpuBackend.openCL])
+    func inkRenderFillsEveryStrip(backend: GpuBackend) throws {
+        var flame = try Self.testFlame(quality: 200)
+        flame.ink = InkPreset.etching.applied(to: flame.ink)
+        let image = try FlameRenderer(kind: .gpu, backend: backend).renderFinal(flame, strips: 3)
+        let band = image.height / 3
+        for strip in 0..<3 {
+            let rows = (strip * band)..<((strip + 1) * band)
+            let inked = rows.contains { row in (0..<image.width).contains { image.rgba[(row * image.width + $0) * 4] < 0.8 } }
+            #expect(inked, "Strip \(strip) has no ink")
+        }
+    }
+
+    static func meanShiftPerStrip(_ whole: FinalImage, _ striped: FinalImage, strips: Int) -> [Double] {
+        (0..<strips).map { strip in
+            let rows = (strip * whole.height / strips)..<((strip + 1) * whole.height / strips)
+            let range = (rows.lowerBound * whole.width * 4)..<(rows.upperBound * whole.width * 4)
+            let total = range.reduce(0.0) { $1 % 4 == 3 ? $0 : $0 + Double(whole.rgba[$1] - striped.rgba[$1]) }
+            return total / Double(rows.count * whole.width * 3) * 255
+        }
+    }
+
+    @Test func rotatedInkStripsShareOneExposure() throws {
+        try Fixtures.startEngine()
+        var flame = try FlameFileIO.load(from: TestPaths.exampleFile)[4].fitted(within: 1920)
+        flame[.quality] = 300
+        flame[.rotate] = 270
+        flame.ink = InkPreset.etching.applied(to: flame.ink)
+        let renderer = try FlameRenderer(kind: .gpu, backend: .metal)
+        let shifts = Self.meanShiftPerStrip(try renderer.renderFinal(flame, strips: 1), try renderer.renderFinal(flame, strips: 3), strips: 3)
+        #expect(shifts.max()! - shifts.min()! < 1, "Brightness shift per strip: \(shifts)")
+        #expect(shifts.allSatisfy { abs($0) < 3 }, "Brightness shift per strip: \(shifts)")
+    }
+
     @Test func defaultBackendFollowsTheEngineSetting() throws {
         try Fixtures.startEngine()
         let original = FractoriumEngine.gpuBackend

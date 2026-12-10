@@ -233,10 +233,21 @@ bool RendererCL<T, bucketT>::ReadHist(size_t device)
 template <typename T, typename bucketT>
 bool RendererCL<T, bucketT>::ReadAccum()
 {
-	if (Renderer<T, bucketT>::Alloc() && !m_Devices.empty())//Allocate the memory to read into.
-		return m_Devices[0]->m_Wrapper.ReadBuffer(m_AccumBufferName, reinterpret_cast<void*>(AccumulatorBuckets()), SuperSize() * sizeof(v4bT));
+	if (m_Devices.empty())
+		return false;
 
-	return false;
+	try
+	{
+		if (this->m_AccumulatorBuckets.size() != SuperSize())
+			this->m_AccumulatorBuckets.resize(SuperSize());
+	}
+	catch (const std::bad_alloc&)
+	{
+		ErrorStr(__FUNCTION__, "Allocating the host accumulator failed", m_Devices[0].get());
+		return false;
+	}
+
+	return m_Devices[0]->m_Wrapper.ReadBuffer(m_AccumBufferName, reinterpret_cast<void*>(AccumulatorBuckets()), SuperSize() * sizeof(v4bT));
 }
 
 /// <summary>

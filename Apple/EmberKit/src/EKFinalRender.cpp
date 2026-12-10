@@ -5,15 +5,22 @@ namespace ek
 namespace
 {
 template <typename T>
-std::size_t automaticStrips(EmberNs::Renderer<T, float>& renderer, std::size_t height)
+std::size_t automaticStrips(EmberNs::Renderer<T, float>& renderer, std::size_t height, bool hostAccumulator)
 {
-	const auto required = static_cast<double>(renderer.MemoryRequired(1, true, false).second);
+	const auto memory = renderer.MemoryRequired(1, true, false);
+	const auto required = static_cast<double>(memory.second + (hostAccumulator ? memory.first : 0));
 	const auto available = static_cast<double>(renderer.MemoryAvailable()) * 0.8;
 
 	if (available <= 0 || available >= required)
 		return 1;
 
 	return std::min(height, static_cast<std::size_t>(std::ceil(required / available)));
+}
+
+template <typename T>
+bool usesHostAccumulator(EmberNs::Renderer<T, float>& renderer, const EmberNs::Ember<T>& ember)
+{
+	return renderer.RendererType() == EmberNs::eRendererType::OPENCL_RENDERER && ember.m_Ink.m_Enabled;
 }
 
 template <typename T>
@@ -83,11 +90,17 @@ FinalRenderResult renderFinalWith(EmberNs::Renderer<T, float>& renderer, EmberNs
 	renderer.SetEmber(ember, EmberNs::eProcessAction::FULL_RENDER, true);
 	renderer.PrepFinalAccumVector(impl.buffer);
 	std::fill(impl.buffer.begin(), impl.buffer.end(), v4F(0));
-	const auto strips = options.strips > 0 ? static_cast<std::size_t>(options.strips) : automaticStrips(renderer, ember.m_FinalRasH);
+	const auto strips = options.strips > 0 ? static_cast<std::size_t>(options.strips) : automaticStrips(renderer, ember.m_FinalRasH, usesHostAccumulator(renderer, ember));
 	impl.progress.strips = static_cast<int>(strips);
 	impl.progress.overall = 0;
+	const auto deferInk = ember.m_Ink.m_Enabled && strips > 1;
+	renderer.DeferInk(deferInk);
 	const auto ok = renderStrips(renderer, ember, impl.buffer, strips, options.yAxisUp, impl.progress);
+	renderer.DeferInk(false);
 	renderer.Callback(nullptr);
+
+	if (ok && deferInk)
+		renderer.FinishDeferredInk(impl.buffer, ember.m_FinalRasW, ember.m_FinalRasH);
 
 	if (!ok)
 		return { false, renderer.Aborted() ? "Aborted" : renderer.ErrorReportString(), {}, static_cast<int>(strips) };

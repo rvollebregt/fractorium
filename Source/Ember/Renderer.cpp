@@ -1236,7 +1236,11 @@ eRenderStatus Renderer<T, bucketT>::AccumulatorToFinalImage(vector<v4F>& pixels,
 		}
 	});
 
-	if (useInk)
+	if (useInk && m_DeferInk)
+	{
+		std::copy(inkSource.begin(), inkSource.end(), p);
+	}
+	else if (useInk)
 	{
 		ApplyInkStyle(m_Ember.m_Ink, inkSource, p, FinalRasW(), FinalRasH(), static_cast<float>(Brightness()));
 		ApplyCurvesToInk(p, FinalRasW() * FinalRasH());
@@ -1426,6 +1430,21 @@ template <typename T, typename bucketT> T							   Renderer<T, bucketT>::PixelsP
 template <typename T, typename bucketT> bucketT						   Renderer<T, bucketT>::K1()				   const { return m_K1; }
 template <typename T, typename bucketT> bucketT						   Renderer<T, bucketT>::K2()				   const { return m_K2; }
 template <typename T, typename bucketT> const CarToRas<T>&			   Renderer<T, bucketT>::CoordMap()			   const { return m_CarToRas; }
+template <typename T, typename bucketT>
+void Renderer<T, bucketT>::DeferInk(bool defer)
+{
+	m_DeferInk = defer;
+}
+
+template <typename T, typename bucketT>
+void Renderer<T, bucketT>::FinishDeferredInk(vector<v4F>& pixels, size_t width, size_t height)
+{
+	const auto count = std::min(pixels.size(), width * height);
+	const std::vector<v4F> source(pixels.begin(), pixels.begin() + count);
+	ApplyInkStyle(m_Ember.m_Ink, source, pixels.data(), width, count / std::max<size_t>(width, 1), static_cast<float>(Brightness()));
+	ApplyCurvesToInk(pixels.data(), count);
+}
+
 template <typename T, typename bucketT> tvec4<bucketT, glm::defaultp>* Renderer<T, bucketT>::HistBuckets()				 { return m_HistBuckets.data(); }
 template <typename T, typename bucketT> tvec4<bucketT, glm::defaultp>* Renderer<T, bucketT>::AccumulatorBuckets()		 { return m_AccumulatorBuckets.data(); }
 template <typename T, typename bucketT> SpatialFilter<bucketT>*		   Renderer<T, bucketT>::GetSpatialFilter()			 { return m_SpatialFilter.get(); }

@@ -50,6 +50,12 @@ struct MetalKernelTranslatorTests {
         #expect(source.contains("uint3 emberThreadInGrid [[thread_position_in_grid]]"))
     }
 
+    @Test func threadPositionsAreSixtyFourBit() {
+        let source = Self.translate(Self.kernel).source
+        #expect(source.contains("#define get_global_id(d) (size_t(emberThreadInGrid[d]))"))
+        #expect(source.contains("#define get_global_size(d) (size_t(emberThreadsPerGrid[d]))"))
+    }
+
     @Test func qualifiesPrivatePointerParameters() {
         let source = Self.translate("inline uint MwcNext(uint2* s, __constant float* table)\n{\n\treturn 0;\n}\n").source
         #expect(source.contains("inline uint MwcNext(thread uint2* s, constant float* table)"))
